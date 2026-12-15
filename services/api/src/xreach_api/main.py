@@ -32,6 +32,13 @@ from .models import (
     AutomaticAnalyzeRequest,
     CandidateInput,
     MultimodalOutput,
+    OptimizeFormatRecommendation,
+    OptimizeHookAlternative,
+    OptimizeRankedRewrites,
+    OptimizeRequest,
+    OptimizeResponse,
+    OptimizeStructuralEdit,
+    OptimizeThreadReport,
     OutcomeSnapshotRecord,
     PercentileBounds,
     PlacementRequest,
@@ -45,6 +52,8 @@ from .multimodal import (
     MultimodalService,
     MultimodalUnavailable,
 )
+from .optimizer.rewrite import RewriteReport, rewrite_thread
+from .optimizer.thread import ThreadReport, analyze_thread
 from .radar_stream import (
     RadarEventBuffer,
     RadarSeedProducer,
@@ -530,6 +539,24 @@ def create_app(
             "model_limitations": list(MODEL_LIMITATIONS),
         }
 
+    @app.post("/api/v1/optimize", response_model=OptimizeResponse)
+    def optimize(payload: OptimizeRequest) -> OptimizeResponse:
+        tweets = [
+            {"text": tweet.text, "has_media": tweet.media_attached}
+            for tweet in payload.tweets
+        ]
+        thread_report = analyze_thread(tweets)
+        try:
+            rewrite_report = rewrite_thread(tweets, scorer=app.state.scorer)
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        return OptimizeResponse(
+            thread_report=_thread_report_output(thread_report),
+            ranked_rewrites=_ranked_rewrites_output(rewrite_report),
+            format_recommendation=_format_recommendation_output(rewrite_report),
+            model_limitations=list(MODEL_LIMITATIONS),
+        )
+
     return app
 
 
@@ -681,6 +708,35 @@ def _score_output(result: dict[str, Any]) -> ScoreOutput:
         author_diversity_multiplier=result["author_diversity_multiplier"],
         out_of_network_multiplier=result["out_of_network_multiplier"],
         dropped_by=result["dropped_by"],
+    )
+
+
+def _thread_report_output(report: ThreadReport) -> OptimizeThreadReport:
+    return OptimizeThreadReport.model_validate(report.to_payload())
+
+
+def _ranked_rewrites_output(report: RewriteReport) -> OptimizeRankedRewrites:
+    payload = report.as_dict()
+    return OptimizeRankedRewrites(
+        original_hook=payload["original_hook"],
+        hook_alternatives=[
+            OptimizeHookAlternative.model_validate(item)
+            for item in payload["hook_alternatives"]
+        ],
+        structural_edits=[
+            OptimizeStructuralEdit.model_validate(item)
+            for item in payload["structural_edits"]
+        ],
+        ranking_source=payload["ranking_source"],
+        scorer_error=payload["scorer_error"],
+    )
+
+
+def _format_recommendation_output(
+    report: RewriteReport,
+) -> OptimizeFormatRecommendation:
+    return OptimizeFormatRecommendation.model_validate(
+        report.format_recommendation.as_dict()
     )
 
 

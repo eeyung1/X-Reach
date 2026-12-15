@@ -355,6 +355,109 @@ class PublicationContextRecord(VersionedTelemetryRecord):
         return self
 
 
+class OptimizeTweet(BaseModel):
+    """One tweet in a draft thread submitted to the optimizer."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(default="", max_length=280)
+    media_attached: bool = False
+
+    @model_validator(mode="after")
+    def require_text_or_media(self) -> OptimizeTweet:
+        if not self.text.strip() and not self.media_attached:
+            raise ValueError("tweet text is required unless media is attached")
+        return self
+
+
+class OptimizeRequest(BaseModel):
+    """A draft thread: ordered tweets, hook first, each a self-reply to the prior."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    tweets: list[OptimizeTweet] = Field(min_length=1, max_length=25)
+
+    @model_validator(mode="after")
+    def require_thread_content(self) -> OptimizeRequest:
+        if not any(
+            tweet.text.strip() or tweet.media_attached for tweet in self.tweets
+        ):
+            raise ValueError("thread must contain text or attached media")
+        return self
+
+
+class OptimizeTweetAnalysis(BaseModel):
+    """Per-tweet flow diagnostics from the thread analyzer."""
+
+    index: int
+    hook_strength: float
+    drop_off_risk: float
+    reply_valid: bool
+    findings: list[str]
+
+
+class OptimizeThreadReport(BaseModel):
+    """Thread-level pacing, hook and drop-off summary."""
+
+    pacing_score: float
+    hook_score: float
+    drop_off_risk: float
+    overall_score: float
+    chain_valid: bool
+    tweet_count: int
+    tweets: list[OptimizeTweetAnalysis]
+    pacing_findings: list[str]
+    chain_errors: list[str]
+
+
+class OptimizeHookAlternative(BaseModel):
+    """A ranked rewrite of the opening tweet."""
+
+    rank: int
+    strategy: str
+    text: str
+    score: float
+
+
+class OptimizeStructuralEdit(BaseModel):
+    """A suggested change to the shape of the thread."""
+
+    edit_type: str
+    tweet_indices: list[int]
+    reason: str
+    before: list[str]
+    after: str | None
+
+
+class OptimizeFormatRecommendation(BaseModel):
+    """Whether the draft should ship as one post or a self-reply thread."""
+
+    format: Literal["single_post", "thread"]
+    reason: str
+    single_post_score: float
+    thread_score: float
+    single_post_text: str
+
+
+class OptimizeRankedRewrites(BaseModel):
+    """Ranked hook alternatives and structural edits for the thread."""
+
+    original_hook: str
+    hook_alternatives: list[OptimizeHookAlternative]
+    structural_edits: list[OptimizeStructuralEdit]
+    ranking_source: Literal["heuristic", "rust_scorer"]
+    scorer_error: str | None = None
+
+
+class OptimizeResponse(BaseModel):
+    """Typed optimizer output: thread report, ranked rewrites and format advice."""
+
+    thread_report: OptimizeThreadReport
+    ranked_rewrites: OptimizeRankedRewrites
+    format_recommendation: OptimizeFormatRecommendation
+    model_limitations: list[str]
+
+
 class OutcomeSnapshotRecord(VersionedTelemetryRecord):
     """Observed cumulative engagement metrics at one supported horizon."""
 
