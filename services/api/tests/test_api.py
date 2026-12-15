@@ -11,7 +11,7 @@ from xreach_api.db import Database
 from xreach_api.main import create_app
 from xreach_api.multimodal import MediaUpload, MultimodalService
 from xreach_api.radar_stream import RadarEventBuffer, RadarSeedProducer
-from xreach_api.rust_scorer import RustScorer
+from xreach_api.rust_scorer import RustScorer, ScorerUnavailable
 
 
 class FakeRustScorer:
@@ -713,3 +713,108 @@ def test_radar_ingestion_dispatches_matching_alert_in_background():
 
     assert response.status_code == 200
     assert send.call_count == 1
+
+
+class UnavailableScorer:
+    def score(self, candidate, score_calibration=None, *, reach_calibration=None):
+        raise ScorerUnavailable("scorer binary missing")
+
+
+OPTIMIZE_THREAD = [
+    {
+        "text": (
+            "Most creators think the algorithm hates them. "
+            "It just can't read their first line."
+        ),
+        "media_attached": False,
+    },
+    {
+        "text": "Here is the pre-flight check I run before every post:",
+        "media_attached": False,
+    },
+    {
+        "text": (
+            "1. Put the payoff in the first 8 words.\n"
+            "2. Make tweet 2 a bridge, not a restatement.\n"
+            "3. End on a question people can answer in one line."
+        ),
+        "media_attached": True,
+    },
+]
+
+
+def test_optimize_returns_thread_report_rewrites_and_format():
+    response = client_with(FakeRustScorer()).post(
+        "/api/v1/optimize", json={"tweets": OPTIMIZE_THREAD}
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    report = payload["thread_report"]
+    assert report["tweet_count"] == 3
+    assert len(report["tweets"]) == 3
+    assert report["chain_valid"] is True
+    assert 0.0 <= report["overall_score"] <= 100.0
+    assert all(
+        0.0 <= tweet["hook_strength"] <= 100.0 for tweet in report["tweets"]
+    )
+
+    rewrites = payload["ranked_rewrites"]
+    assert rewrites["original_hook"] == OPTIMIZE_THREAD[0]["text"]
+    assert rewrites["ranking_source"] == "rust_scorer"
+    assert rewrites["scorer_error"] is None
+    ranks = [item["rank"] for item in rewrites["hook_alternatives"]]
+    assert ranks == list(range(1, len(ranks) + 1))
+    assert rewrites["hook_alternatives"]
+
+    recommendation = payload["format_recommendation"]
+    assert recommendation["format"] in {"single_post", "thread"}
+    assert recommendation["reason"]
+    assert any(
+        "do not predict impressions" in item for item in payload["model_limitations"]
+    )
+
+
+def test_optimize_is_deterministic():
+    client = client_with(FakeRustScorer())
+
+    first = client.post("/api/v1/optimize", json={"tweets": OPTIMIZE_THREAD}).json()
+    second = client.post("/api/v1/optimize", json={"tweets": OPTIMIZE_THREAD}).json()
+
+    assert first == second
+
+
+def test_optimize_degrades_to_heuristic_when_scorer_unavailable():
+    response = client_with(UnavailableScorer()).post(
+        "/api/v1/optimize", json={"tweets": OPTIMIZE_THREAD}
+    )
+
+    assert response.status_code == 200
+    rewrites = response.json()["ranked_rewrites"]
+    assert rewrites["ranking_source"] == "heuristic"
+    assert rewrites["scorer_error"]
+    assert rewrites["hook_alternatives"]
+
+
+def test_optimize_accepts_media_only_tweet():
+    response = client_with(FakeRustScorer()).post(
+        "/api/v1/optimize", json={"tweets": [{"text": "", "media_attached": True}]}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["thread_report"]["tweet_count"] == 1
+
+
+def test_optimize_rejects_invalid_thread_payloads():
+    client = client_with(FakeRustScorer())
+    invalid_bodies = [
+        {},
+        {"tweets": []},
+        {"tweets": [{"text": "ok"}] * 26},
+        {"tweets": [{"text": "x" * 281}]},
+        {"tweets": [{"text": "   "}]},
+        {"tweets": [{"text": "ok", "unexpected": True}]},
+    ]
+
+    for body in invalid_bodies:
+        assert client.post("/api/v1/optimize", json=body).status_code == 422, body
