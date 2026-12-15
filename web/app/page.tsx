@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import AlertSettings from "./components/AlertSettings";
+import OptimizerPanel from "./components/OptimizerPanel";
 
 type KeyframePreview = {
   preview: string;
@@ -1021,6 +1022,8 @@ export default function Home() {
       </section>
 
       <AlertSettings />
+
+      <OptimizerPanel />
 
       {activeReplyTarget && (
         <section className="reply-panel panel" ref={replyComposerRef} aria-labelledby="reply-heading">
