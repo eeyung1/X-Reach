@@ -700,3 +700,10 @@ Append-only completed-work evidence.
 - Validation: env PYTHONPATH=services/api/src:services/multimodal/src:services/radar/src python3 -m pytest services/api/tests/test_rewrite.py -q
 - Evidence: ........................                                                 [100%]; 24 passed in 0.26s
 - Recorded UTC: 2026-12-15T19:05:06Z
+
+## task-optimize-endpoint — token-optimize-endpoint-20261215
+- Session: Worker-D-optimize-20261215-20261215-d151510b
+- State: COMPLETE
+- Validation: env PYTHONPATH=services/api/src:services/multimodal/src:services/radar/src python3 -m pytest services/api/tests/ -q -k not(sse_stream or multipart)
+- Evidence: ........................................................................ [ 73%]; ..........................                                               [100%]; =============================== warnings summary ===============================; ../../../../.local/lib/python3.14/site-packages/starlette/testclient.py:51;   /home/eeyung/.local/lib/python3.14/site-packages/starlette/testclient.py:51: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.;     _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]; ; -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html; 98 passed, 3 deselected, 1 warning in 5.12s
+- Recorded UTC: 2026-12-15T19:37:13Z
