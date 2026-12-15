@@ -53,9 +53,17 @@
 - **2026-11-05**: Integrated Task 28 (`task-api-persistence-migration`) into `main` following 100% pass on GitHub Actions CI run 42097715963. SQLite repository wiring across FastAPI telemetry and alert endpoints, plus database connectivity check on `GET /healthz`, verified across all 52 API tests. Pull request #3 merged into `main` (`e2e6aa1`). All upstream dependencies satisfied for Task 30 (`task-compose-persistence-e2e`); Task 30 is now UNBLOCKED and marked Unclaimed (Ready).
 - **2026-11-05**: Integrated Task 30 (`task-compose-persistence-e2e`) into `main` following 100% pass on GitHub Actions CI run 42104850514. Read-write `/data` volume mount, database environment defaults, and container restart persistence verified across all Compose E2E tests on production container images. Pull request #4 merged into `main` (`1b15c09`). **MILESTONE 8 (Production Persistence Engine & Resilient Storage) IS 100% COMPLETE.** All 4 backlog features (tasks 27-30) validated in remote CI and integrated into `main`. Total merged features across Milestones 1–8: 30.
 
+- **2026-12-15**: Milestone 9 scope approved by the human operator: **Optimizer Layer & Creator Packaging** (tasks 31–36). Decisions: (1) optimizer layer before the calibration loop; (2) multimodal remains in product scope, with thread analysis accepting per-tweet media flags first and media-specific advice layered after text/thread semantics; (3) API contract precedes the web UI; (4) compliance/NDPR data-retention deferred to a launch gate; (5) plan for 3 concurrent workers; (6) Docker E2E validates in GitHub Actions CI, not the local sandbox. Backlog published in `agentmeeting.md`.
+- **2026-12-15**: Planner reconciliation note: `state.json` retains legacy `ACTIVE` projections for `GPT56Sol-20261103-apialerts-3d8f-20261103-2290e785` and `planner-agent-01-20261104-0237ae23`, and `BLOCKED` for `Codex-20261103-dockerverify-6f42c9a1-20261103-e8db27a1`. The first two have no markdown ledger row, so no CLI transition path exists; no claims are held. Structured authority was **not** hand-edited. `planner-agent-01` is legitimately ACTIVE again for Milestone 9 planning.
+- **2026-12-15**: Integrated Task 35 (`task-creator-packaging-docs`) into `main` via PR #5 (`60f3073`) after 100% pass on GitHub Actions run 49620719109 (Rust Core, Web Build, Radar, API, Multimodal, Docker Compose E2E). Delivered `docs/optimizer.md`, `docs/creator-workflows.md`, and `docs/compliance.md` (NDPR launch gate).
+
 
 
 ## Blockers and Proposed Decisions
+
+- **2026-12-15T18:40:56Z — README reconciliation diff pending operator commit (OPEN)**:
+  - `README.md` in the primary checkout contains a verified documentation reconciliation (badges, REA claims, repository layout, install/usage commands, dead file links, roadmap items) made before planner activation.
+  - The planner does not commit product files. The human operator should commit it to `main` before workers start; otherwise task 35 covers only `docs/`.
 
 - **2026-11-05T20:39:00Z — task-compose-persistence-e2e CI verification & integration (RESOLVED)**:
   - Worker commit `fff3678` was pushed to `origin/agent/task-compose-persistence-e2e`. PR #4 opened.

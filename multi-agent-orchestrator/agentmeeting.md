@@ -4,7 +4,7 @@
 
 | Agent/session ID | Role | Status | Heartbeat UTC | Feature | Branch/worktree | Claim reference |
 | --- | --- | --- | --- | --- | --- | --- |
-| planner-agent-01 | planner | ACTIVE | 2026-11-03T18:38:00Z | planning-and-integration | - | orchestrator-planner |
+| planner-agent-01 | planner | ACTIVE | 2026-12-15T18:40:56Z | milestone-9-optimizer-planning | - | orchestrator-planner |
 | Codex-20261103-b7e4-20261103-1dabdac6 | worker | COMPLETE | 2026-11-03T13:11:15Z | task-rust-core | - | codex-b7e4-rust-core-20261103 |
 | GPT56Sol-20261103-4f2c-20261103-b1f96458 | worker | COMPLETE | 2026-11-03T13:13:30Z | task-rea-scout | - | gpt56sol-4f2c-rea-scout-20261103 |
 | Codex-20261103-b7e4-20261103-8a8d02b1 | worker | COMPLETE | 2026-11-03T13:11:34Z | task-web-dropzone | - | codex-b7e4-web-dropzone-20261103 |
@@ -61,6 +61,12 @@
 | 28 | task-api-persistence-migration | services/api/src/xreach_api/main.py, services/api/src/xreach_api/telemetry.py, services/api/README.md, services/api/tests/ | Complete (Merged) | Codex-20261105-task28-20261105-613eb12b | task-db-repository-schema | Migrate FastAPI endpoints from in-memory dictionaries to Database Repository; add DB connectivity health check to GET /healthz | pytest services/api/tests/ |
 | 29 | task-radar-persistence-export | services/radar/src/xreach_radar/, services/radar/tests/ | Complete (Merged) | GPT56Sol-20261105-task29-7c4e-20261105-4591c4b4 | task-db-repository-schema | Connect radar archive ingest engine and CLI to database repository; write computed creator baselines and historical post impressions directly into database | pytest services/radar/tests/ |
 | 30 | task-compose-persistence-e2e | docker-compose.yml, scripts/, tests/e2e/ | Complete (Merged) | Codex-20261105-task30-20261105-6dc6551e | task-api-persistence-migration, task-radar-persistence-export | Configure persistent read-write /data volume in Compose; add E2E test verifying data persistence across container restarts | docker compose config -q && pytest tests/e2e/ |
+| 31 | task-thread-flow-analyzer | services/api/src/xreach_api/optimizer/thread.py, services/api/tests/test_thread_flow.py | Unclaimed | - | - | Score thread pacing, per-tweet hook strength, drop-off risk, and self-reply chain validity from tweets with text + media flags; deterministic, no network/model download | pytest services/api/tests/test_thread_flow.py |
+| 32 | task-rewrite-engine | services/api/src/xreach_api/optimizer/rewrite.py, services/api/tests/test_rewrite.py | Unclaimed | - | - | Produce ranked hook alternatives, structural edits, and single-post-vs-thread recommendation; rank with the existing Rust scorer when available, degrade gracefully otherwise | pytest services/api/tests/test_rewrite.py |
+| 33 | task-optimize-endpoint | services/api/src/xreach_api/main.py, services/api/src/xreach_api/models.py, services/api/tests/test_api.py | Unclaimed | - | task-thread-flow-analyzer, task-rewrite-engine | POST /api/v1/optimize validates a thread payload, runs analyzer + rewrite engine, returns typed thread report, ranked rewrites, and format recommendation; /analyze and /placement unchanged | pytest services/api/tests/ |
+| 34 | task-web-optimizer-panel | web/ | Unclaimed | - | task-optimize-endpoint | Thread composer + optimize panel showing thread-flow score, per-tweet drop-off warnings, ranked hook alternatives, and format recommendation | npm --prefix web run build |
+| 35 | task-creator-packaging-docs | docs/ | Complete (Merged) | Worker-C-packaging-20261215-20261215-60288e18 | - | Document optimizer input/output schema, sample prompts/workflows for non-technical creators, and record NDPR/data-retention as a launch gate | Manual review: markdown renders, no dead file links; GitHub Actions run 49620719109 |
+| 36 | task-compose-optimize-e2e | tests/e2e/ | Unclaimed | - | task-optimize-endpoint, task-web-optimizer-panel | Compose E2E exercises /api/v1/optimize through the gateway and verifies the web panel renders | scripts/e2e.sh in GitHub Actions CI |
 
 ## Atomic Claims
 
@@ -167,3 +173,7 @@
 - 2026-11-05T20:31:46Z — Codex-20261105-task30-20261105-6dc6551e: HANDOFF: commit fff36782fd13682fa6d98a63154c26253e8656f7 on branch agent/task-compose-persistence-e2e ready for publication. Compose E2E: 4 passed, including persistence across API restart.
 - 2026-11-05T20:39:00Z — planner-agent-01: CI VERIFIED: GitHub Actions run 42104850514 for task-compose-persistence-e2e passed on HEAD fff3678. Merged to main via PR #4 (1b15c09).
 - 2026-11-05T20:40:00Z — planner-agent-01: Reconciled Codex session state in state.json (ACTIVE -> COMPLETE). MILESTONE 8 (Production Persistence Engine & Resilient Storage) IS 100% COMPLETE! All 4 features (tasks 27-30) validated in remote CI and integrated into main.
+| Worker-A-threadflow-20261215-20261215-1b392d8d | coding-agent | COMPLETE | 2026-12-15T18:56:29Z | task-thread-flow-analyzer | agent/task-thread-flow-analyzer @ /home/eeyung/Projects/X-Reach/.agent-worktrees/task-thread-flow-analyzer | token-thread-flow-20261215 |
+| Worker-C-packaging-20261215-20261215-60288e18 | coding-agent | COMPLETE | 2026-12-15T18:53:12Z | task-creator-packaging-docs | agent/task-creator-packaging-docs @ /home/eeyung/Projects/X-Reach/.agent-worktrees/task-creator-packaging-docs | token-creator-packaging-20261215 |
+| Worker-B-rewrite-20261215-20261215-4d59dbc6 | coding-agent | WORKING | 2026-12-15T18:49:21Z | task-rewrite-engine | agent/task-rewrite-engine @ /home/eeyung/Projects/X-Reach/.agent-worktrees/task-rewrite-engine | token-rewrite-engine-20261215 |
+| token-rewrite-engine-20261215 | Worker-B-rewrite-20261215-20261215-4d59dbc6 | task-rewrite-engine | services/api/src/xreach_api/optimizer/rewrite.py, services/api/tests/test_rewrite.py | 2026-12-15T18:49:21Z |
