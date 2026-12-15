@@ -679,3 +679,24 @@ Append-only completed-work evidence.
 - Integrated into main: commit via merge pull request #4 (1b15c09).
 - Reconciled session state: Codex-20261105-task30-20261105-6dc6551e marked COMPLETE in state.json.
 - Milestone: **MILESTONE 8 (Production Persistence Engine & Resilient Storage) IS 100% COMPLETE.** All 30 features across Milestones 1–8 are validated in CI and integrated into main.
+
+## task-creator-packaging-docs — token-creator-packaging-20261215
+- Session: Worker-C-packaging-20261215-20261215-60288e18
+- State: COMPLETE
+- Validation: python3 -c import pathlib; p=pathlib.Path('docs'); assert p.is_dir() and any(p.iterdir()), 'docs missing'
+- Evidence: 
+- Recorded UTC: 2026-12-15T18:53:12Z
+
+## task-thread-flow-analyzer — token-thread-flow-20261215
+- Session: Worker-A-threadflow-20261215-20261215-1b392d8d
+- State: COMPLETE
+- Validation: env PYTHONPATH=services/api/src:services/multimodal/src:services/radar/src python3 -m pytest services/api/tests/test_thread_flow.py -q
+- Evidence: ....................                                                     [100%]; 20 passed in 0.18s
+- Recorded UTC: 2026-12-15T18:56:29Z
+
+## task-rewrite-engine — token-rewrite-engine-20261215
+- Session: Worker-B-rewrite-20261215-20261215-4d59dbc6
+- State: COMPLETE
+- Validation: env PYTHONPATH=services/api/src:services/multimodal/src:services/radar/src python3 -m pytest services/api/tests/test_rewrite.py -q
+- Evidence: ........................                                                 [100%]; 24 passed in 0.26s
+- Recorded UTC: 2026-12-15T19:05:06Z

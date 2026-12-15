@@ -3,7 +3,7 @@
     "repository_id": "local-git:/home/eeyung/Projects/X-Reach#/home/eeyung/Projects/X-Reach/.git",
     "protocol": "orchestrator/v1",
     "schema": 4,
-    "generation": 74,
+    "generation": 77,
     "enrollment": "NATIVE",
     "provenance": "Human operator initialized project coordination",
     "enrolled_utc": "2026-11-03T12:27:34Z"
@@ -188,6 +188,24 @@
       "role": "worker",
       "state": "COMPLETE",
       "generation": 70
+    },
+    "Worker-A-threadflow-20261215-20261215-1b392d8d": {
+      "id": "Worker-A-threadflow-20261215-20261215-1b392d8d",
+      "role": "coding-agent",
+      "state": "ACTIVE",
+      "generation": 75
+    },
+    "Worker-B-rewrite-20261215-20261215-4d59dbc6": {
+      "id": "Worker-B-rewrite-20261215-20261215-4d59dbc6",
+      "role": "coding-agent",
+      "state": "ACTIVE",
+      "generation": 77
+    },
+    "Worker-C-packaging-20261215-20261215-60288e18": {
+      "id": "Worker-C-packaging-20261215-20261215-60288e18",
+      "role": "coding-agent",
+      "state": "ACTIVE",
+      "generation": 76
     },
     "Worker-Python-20261103-api": {
       "id": "Worker-Python-20261103-api",
@@ -717,6 +735,27 @@
       "operation": "integrate-feature",
       "generation": 74,
       "utc": "2026-11-05T20:39:30Z"
+    },
+    {
+      "id": "75-register-session",
+      "actor": "Worker-A-threadflow-20261215-20261215-1b392d8d",
+      "operation": "register-session",
+      "generation": 75,
+      "utc": "2026-12-15T18:49:12Z"
+    },
+    {
+      "id": "76-register-session",
+      "actor": "Worker-C-packaging-20261215-20261215-60288e18",
+      "operation": "register-session",
+      "generation": 76,
+      "utc": "2026-12-15T18:49:14Z"
+    },
+    {
+      "id": "77-register-session",
+      "actor": "Worker-B-rewrite-20261215-20261215-4d59dbc6",
+      "operation": "register-session",
+      "generation": 77,
+      "utc": "2026-12-15T18:49:21Z"
     }
   ]
 }

@@ -57,6 +57,7 @@
 - **2026-12-15**: Planner reconciliation note: `state.json` retains legacy `ACTIVE` projections for `GPT56Sol-20261103-apialerts-3d8f-20261103-2290e785` and `planner-agent-01-20261104-0237ae23`, and `BLOCKED` for `Codex-20261103-dockerverify-6f42c9a1-20261103-e8db27a1`. The first two have no markdown ledger row, so no CLI transition path exists; no claims are held. Structured authority was **not** hand-edited. `planner-agent-01` is legitimately ACTIVE again for Milestone 9 planning.
 - **2026-12-15**: Integrated Task 35 (`task-creator-packaging-docs`) into `main` via PR #5 (`60f3073`) after 100% pass on GitHub Actions run 49620719109 (Rust Core, Web Build, Radar, API, Multimodal, Docker Compose E2E). Delivered `docs/optimizer.md`, `docs/creator-workflows.md`, and `docs/compliance.md` (NDPR launch gate).
 - **2026-12-15**: Integrated Task 31 (`task-thread-flow-analyzer`) into `main` via PR #6 (`4687565`) after 100% pass on GitHub Actions run 49621189934 (Rust Core, Web Build, Radar, API, Multimodal, Docker Compose E2E). Planner re-ran the scoped suite: 20 passed. Delivered deterministic thread pacing/drop-off analyzer and `optimizer/` package.
+- **2026-12-15**: Integrated Task 32 (`task-rewrite-engine`) into `main` via PR #7 (`5613e6b`) after 100% pass on GitHub Actions run 49623091655. Planner re-ran the scoped suite: 24 passed. Delivered ranked hook alternatives, structural edits, and format recommendation with Rust-scorer ranking and heuristic fallback. Tasks 31 and 32 are both integrated, so Task 33 (`task-optimize-endpoint`) is unblocked.
 
 
 
