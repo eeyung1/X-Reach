@@ -263,3 +263,96 @@ def test_api_telemetry_persists_after_compose_container_restart() -> None:
         "creator_lift_sample_size",
     ):
         assert restored[key] == written[key]
+
+
+def _assert_number(value: object, *, name: str) -> None:
+    assert isinstance(value, (int, float)) and not isinstance(value, bool), name
+
+
+def _assert_string_list(value: object, *, name: str) -> None:
+    assert isinstance(value, list), name
+    assert all(isinstance(item, str) for item in value), name
+
+
+def test_optimize_endpoint_returns_typed_report_through_gateway() -> None:
+    tweets = [
+        {"text": "Three habits that doubled my reply rate this month:"},
+        {"text": "1. Answer the question that was actually asked."},
+        {"text": "2. Lead with the useful detail, then add the context."},
+    ]
+    status, response_body, content_type = _request(
+        "/api/v1/optimize",
+        method="POST",
+        payload={"tweets": tweets},
+    )
+    assert status == 200
+    assert "application/json" in content_type
+    payload = json.loads(response_body)
+
+    report = payload["thread_report"]
+    for key in (
+        "pacing_score",
+        "hook_score",
+        "drop_off_risk",
+        "overall_score",
+    ):
+        _assert_number(report[key], name=f"thread_report.{key}")
+    assert isinstance(report["chain_valid"], bool)
+    assert report["tweet_count"] == len(tweets)
+    assert len(report["tweets"]) == report["tweet_count"]
+    for index, tweet in enumerate(report["tweets"]):
+        assert tweet["index"] == index
+        _assert_number(tweet["hook_strength"], name="tweet.hook_strength")
+        _assert_number(tweet["drop_off_risk"], name="tweet.drop_off_risk")
+        assert isinstance(tweet["reply_valid"], bool)
+        _assert_string_list(tweet["findings"], name="tweet.findings")
+    _assert_string_list(report["pacing_findings"], name="thread_report.pacing_findings")
+    _assert_string_list(report["chain_errors"], name="thread_report.chain_errors")
+
+    rewrites = payload["ranked_rewrites"]
+    assert isinstance(rewrites["original_hook"], str)
+    assert rewrites["ranking_source"] in {"heuristic", "rust_scorer"}
+    assert rewrites["scorer_error"] is None or isinstance(
+        rewrites["scorer_error"], str
+    )
+    assert isinstance(rewrites["hook_alternatives"], list)
+    for rank, alternative in enumerate(rewrites["hook_alternatives"], start=1):
+        assert alternative["rank"] == rank
+        assert isinstance(alternative["strategy"], str) and alternative["strategy"]
+        assert isinstance(alternative["text"], str) and alternative["text"]
+        _assert_number(alternative["score"], name="hook_alternative.score")
+    assert isinstance(rewrites["structural_edits"], list)
+    for structural_edit in rewrites["structural_edits"]:
+        assert isinstance(structural_edit["edit_type"], str)
+        assert isinstance(structural_edit["tweet_indices"], list)
+        assert all(
+            isinstance(index, int) and not isinstance(index, bool)
+            for index in structural_edit["tweet_indices"]
+        )
+        assert isinstance(structural_edit["reason"], str)
+        _assert_string_list(structural_edit["before"], name="structural_edit.before")
+        assert structural_edit["after"] is None or isinstance(
+            structural_edit["after"], str
+        )
+
+    recommendation = payload["format_recommendation"]
+    assert recommendation["format"] in {"single_post", "thread"}
+    assert isinstance(recommendation["reason"], str) and recommendation["reason"]
+    _assert_number(
+        recommendation["single_post_score"], name="format.single_post_score"
+    )
+    _assert_number(recommendation["thread_score"], name="format.thread_score")
+    assert isinstance(recommendation["single_post_text"], str)
+
+    limitations = payload["model_limitations"]
+    _assert_string_list(limitations, name="model_limitations")
+    assert limitations and all(limitation.strip() for limitation in limitations)
+
+
+def test_web_optimizer_panel_is_served_through_gateway() -> None:
+    status, page, content_type = _request("/")
+    assert status == 200
+    assert "text/html" in content_type
+    assert b'id="optimizer-title"' in page
+    assert b"THREAD OPTIMIZER" in page
+    assert b"Optimize thread" in page
